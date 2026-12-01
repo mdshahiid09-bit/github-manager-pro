@@ -23,6 +23,8 @@ import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -690,7 +692,7 @@ private fun CommitsTabContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ActionsTabContent(
     owner: String,
@@ -811,14 +813,18 @@ private fun ActionsTabContent(
     }
 
 
+    var isDownloadingArtifact by remember { mutableStateOf(false) }
+    var sheetStatus by remember { mutableStateOf<String?>(null) }
+    var downloadedApkFile by remember { mutableStateOf<File?>(null) }
+
     activeRun?.let { run ->
-        ModalBottomSheet(onDismissRequest = { activeRun = null }) {
+        ModalBottomSheet(onDismissRequest = { activeRun = null; sheetStatus = null; downloadedApkFile = null }) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val pulse = rememberInfiniteTransition(label = "pulseSheet")
@@ -841,30 +847,69 @@ private fun ActionsTabContent(
                 }
                 Text("Status: ${run.status} • Conclusion: ${run.conclusion ?: "in progress"}")
                 LiveRelativeTimeText(isoTimestamp = run.updatedAt, showSecondaryIst = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     OutlinedButton(onClick = {
                         scope.launch {
-                            container.actionsRepository.rerunWorkflow(owner, repo, run.id)
-                            snackbarHostState.showSnackbar("Re-run triggered")
+                            sheetStatus = "Triggering re-run..."
+                            val r = container.actionsRepository.rerunWorkflow(owner, repo, run.id)
+                            sheetStatus = if (r is ApiResult.Success) "Re-run triggered!" else (r as ApiResult.Error).message
                         }
-                    }) { Text(stringResource(R.string.action_rerun)) }
+                    }) { Text(stringResource(R.string.action_rerun), maxLines = 1, softWrap = false) }
                     OutlinedButton(onClick = {
                         scope.launch {
-                            container.actionsRepository.cancelRun(owner, repo, run.id)
-                            snackbarHostState.showSnackbar("Cancel requested")
+                            val r = container.actionsRepository.cancelRun(owner, repo, run.id)
+                            sheetStatus = if (r is ApiResult.Success) "Cancel requested." else (r as ApiResult.Error).message
                         }
-                    }) { Text(stringResource(R.string.action_cancel)) }
+                    }) { Text(stringResource(R.string.action_cancel), maxLines = 1, softWrap = false) }
                     OutlinedButton(onClick = {
                         scope.launch {
+                            sheetStatus = "Loading raw logs..."
                             val jobs = (container.actionsRepository.getRunJobs(owner, repo, run.id) as? ApiResult.Success)?.data.orEmpty()
                             val firstJob = jobs.firstOrNull()
                             if (firstJob != null) {
-                                val logsRes = container.actionsRepository.getJobLogs(owner, repo, firstJob.id)
-                                rawLog = if (logsRes is ApiResult.Success) logsRes.data.take(6000) else "Unable to load logs"
+                                when (val logsRes = container.actionsRepository.getJobLogs(owner, repo, firstJob.id)) {
+                                    is ApiResult.Success -> {
+                                        rawLog = logsRes.data.take(8000)
+                                        sheetStatus = null
+                                    }
+                                    is ApiResult.Error -> sheetStatus = logsRes.message
+                                }
+                            } else {
+                                sheetStatus = "No jobs found yet for this run."
                             }
                         }
-                    }) { Text(stringResource(R.string.action_view_logs)) }
+                    }) { Text(stringResource(R.string.action_view_logs), maxLines = 1, softWrap = false) }
                 }
+
+                if (isDownloadingArtifact) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                sheetStatus?.let { msg ->
+                    Text(msg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                }
+                downloadedApkFile?.let { apk ->
+                    Button(
+                        onClick = {
+                            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", apk)
+                            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                                setDataAndType(uri, "application/vnd.android.package-archive")
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
+                            runCatching { context.startActivity(installIntent) }
+                                .onFailure { sheetStatus = "Saved in Downloads/GitHubManagerPro/${apk.name}" }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Android, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.action_install_apk) + ": ${apk.name}")
+                    }
+                }
+
                 Text(stringResource(R.string.artifacts_title), fontWeight = FontWeight.SemiBold)
                 if (runArtifacts.isEmpty()) {
                     Text("No artifacts yet (available once build completes).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -873,35 +918,42 @@ private fun ActionsTabContent(
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("${art.name} (${art.sizeInBytes / 1024} KB)", modifier = Modifier.weight(1f))
-                                Button(onClick = {
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar("Downloading ${art.name}...")
-                                        when (val dl = container.actionsRepository.downloadArtifactToCache(art)) {
-                                            is ApiResult.Success -> {
-                                                val file = dl.data
-                                                if (file.name.endsWith(".apk", ignoreCase = true)) {
-                                                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                                                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                                                        setDataAndType(uri, "application/vnd.android.package-archive")
-                                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(art.name, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    Text("${art.sizeInBytes / 1024} KB", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Button(
+                                    enabled = !isDownloadingArtifact,
+                                    onClick = {
+                                        scope.launch {
+                                            isDownloadingArtifact = true
+                                            sheetStatus = "Downloading ${art.name}..."
+                                            when (val dl = container.actionsRepository.downloadArtifactToCache(art)) {
+                                                is ApiResult.Success -> {
+                                                    val file = dl.data
+                                                    sheetStatus = "Saved to Downloads/GitHubManagerPro/${file.name}"
+                                                    if (file.name.endsWith(".apk", ignoreCase = true)) {
+                                                        downloadedApkFile = file
+                                                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                                                        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                                                            setDataAndType(uri, "application/vnd.android.package-archive")
+                                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                        }
+                                                        runCatching { context.startActivity(installIntent) }
                                                     }
-                                                    runCatching { context.startActivity(installIntent) }
-                                                        .onFailure { snackbarHostState.showSnackbar("Saved APK: ${file.name}") }
-                                                } else {
-                                                    snackbarHostState.showSnackbar("Downloaded ${file.name}")
                                                 }
+                                                is ApiResult.Error -> sheetStatus = dl.message
                                             }
-                                            is ApiResult.Error -> snackbarHostState.showSnackbar(dl.message)
+                                            isDownloadingArtifact = false
                                         }
                                     }
-                                }) {
+                                ) {
                                     Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text(stringResource(R.string.action_download))
+                                    Text(stringResource(R.string.action_download), maxLines = 1, softWrap = false)
                                 }
                             }
                         }
