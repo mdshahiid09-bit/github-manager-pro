@@ -63,7 +63,7 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Decode Release Keystore (if Release)
-        if: \${{ (github.event.inputs.variant || '${opts.variant}') == 'Release' && secrets.RELEASE_KEYSTORE_BASE64 != '' }}
+        if: \${{ (github.event.inputs.variant || '${opts.variant}') == 'Release' }}
         env:
           RELEASE_KEYSTORE_BASE64: \${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > release.jks

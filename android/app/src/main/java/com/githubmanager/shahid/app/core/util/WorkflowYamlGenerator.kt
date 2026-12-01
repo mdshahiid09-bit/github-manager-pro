@@ -82,7 +82,7 @@ object WorkflowYamlGenerator {
             appendLine("        run: chmod +x ./gradlew")
             appendLine()
             appendLine("      - name: Decode Release Keystore (if Release)")
-            appendLine("        if: \${{ (github.event.inputs.variant || '$normalizedVariant') == 'Release' && secrets.RELEASE_KEYSTORE_BASE64 != '' }}")
+            appendLine("        if: \${{ (github.event.inputs.variant || '$normalizedVariant') == 'Release' }}")
             appendLine("        env:")
             appendLine("          RELEASE_KEYSTORE_BASE64: \${{ secrets.RELEASE_KEYSTORE_BASE64 }}")
             appendLine("        run: echo "\$RELEASE_KEYSTORE_BASE64" | base64 -d > release.jks")
