@@ -13,8 +13,7 @@ object CodeFormatter {
                 val parsed = prettyJson.decodeFromString(JsonElement.serializer(), content)
                 prettyJson.encodeToString(JsonElement.serializer(), parsed)
             }.getOrDefault(content)
-            "yml", "yaml" -> content.lines().joinToString("
-") { it.replace("	", "  ").trimEnd() }
+            "yml", "yaml" -> content.lines().joinToString("\n") { it.replace("\t", "  ").trimEnd() }
             else -> formatBracedCode(content)
         }
     }
@@ -30,13 +29,11 @@ object CodeFormatter {
             if (trimmed.isNotEmpty()) {
                 out.append("    ".repeat(indent)).append(trimmed)
             }
-            out.append('
-')
+            out.append('\n')
             if (trimmed.endsWith("{") || trimmed.endsWith("(") || trimmed.endsWith("[")) {
                 indent++
             }
         }
-        return out.toString().trimEnd() + "
-"
+        return out.toString().trimEnd() + "\n"
     }
 }

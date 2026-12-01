@@ -52,18 +52,18 @@ object WorkflowInputsParser {
                 when {
                     trimmed.startsWith("description:") -> {
                         inOptions = false
-                        desc = trimmed.removePrefix("description:").trim().trim(''', '"')
+                        desc = trimmed.removePrefix("description:").trim().trim('\'', '"')
                     }
                     trimmed.startsWith("default:") -> {
                         inOptions = false
-                        def = trimmed.removePrefix("default:").trim().trim(''', '"')
+                        def = trimmed.removePrefix("default:").trim().trim('\'', '"')
                     }
                     trimmed.startsWith("required:") -> {
                         inOptions = false
                         req = trimmed.removePrefix("required:").trim().equals("true", ignoreCase = true)
                     }
                     trimmed == "options:" -> inOptions = true
-                    inOptions && trimmed.startsWith("-") -> opts.add(trimmed.removePrefix("-").trim().trim(''', '"'))
+                    inOptions && trimmed.startsWith("-") -> opts.add(trimmed.removePrefix("-").trim().trim('\'', '"'))
                     else -> inOptions = false
                 }
             }

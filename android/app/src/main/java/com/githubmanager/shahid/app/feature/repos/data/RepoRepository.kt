@@ -107,32 +107,12 @@ class RepoRepository(
     private suspend fun applyStarterTemplate(owner: String, repo: String, branch: String, template: String) {
         val files = when (template) {
             "Android" -> mapOf(
-                "settings.gradle.kts" to "rootProject.name = "$repo"
-include(":app")
-",
-                "app/build.gradle.kts" to "plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-}
-android {
-    namespace = "com.example.${repo.lowercase().replace("-", "")}"
-    compileSdk = 35
-    defaultConfig {
-        minSdk = 26
-        targetSdk = 35
-    }
-}
-"
+                "settings.gradle.kts" to "rootProject.name = \"$repo\"\ninclude(\":app\")\n",
+                "app/build.gradle.kts" to "plugins {\n    id(\"com.android.application\")\n    id(\"org.jetbrains.kotlin.android\")\n}\nandroid {\n    namespace = \"com.example.${repo.lowercase().replace("-", "")}\"\n    compileSdk = 35\n    defaultConfig {\n        minSdk = 26\n        targetSdk = 35\n    }\n}\n"
             )
             "Web" -> mapOf(
-                "index.html" to "<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="UTF-8"><title>$repo</title></head>
-<body><h1>$repo</h1><script type="module" src="/src/main.ts"></script></body>
-</html>
-",
-                "src/main.ts" to "console.log('Hello from $repo');
-"
+                "index.html" to "<!DOCTYPE html>\n<html lang=\"en\">\n<head><meta charset=\"UTF-8\"><title>$repo</title></head>\n<body><h1>$repo</h1><script type=\"module\" src=\"/src/main.ts\"></script></body>\n</html>\n",
+                "src/main.ts" to "console.log('Hello from $repo');\n"
             )
             else -> emptyMap()
         }
@@ -172,8 +152,7 @@ android {
         val res = safeApiCall { api.getFileContent(owner, repo, path, branch) }
         return when (res) {
             is ApiResult.Success -> {
-                val rawB64 = res.data.content.orEmpty().replace("
-", "")
+                val rawB64 = res.data.content.orEmpty().replace("\n", "")
                 val decoded = if (rawB64.isNotBlank()) String(Base64.decode(rawB64, Base64.DEFAULT), Charsets.UTF_8) else ""
                 fileCacheDao.upsert(
                     CachedFileEntity("$owner/$repo", branch, path, res.data.sha, decoded, System.currentTimeMillis())

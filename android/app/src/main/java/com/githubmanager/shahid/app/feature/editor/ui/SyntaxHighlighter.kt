@@ -39,35 +39,35 @@ object SyntaxHighlighter {
         return buildAnnotatedString {
             append(code)
             if (ext in listOf("yml", "yaml")) {
-                Regex("(?m)^(\s*[A-Za-z0-9_\-]+)(?=:)").findAll(code).forEach {
+                Regex("(?m)^(\\s*[A-Za-z0-9_\\-]+)(?=:)").findAll(code).forEach {
                     addStyle(SpanStyle(color = yamlKeyColor, fontWeight = FontWeight.SemiBold), it.range.first, it.range.last + 1)
                 }
             }
             if (ext in listOf("html", "xml", "svg")) {
-                Regex("</?[A-Za-z0-9_:\-]+").findAll(code).forEach {
+                Regex("</?[A-Za-z0-9_:\\-]+").findAll(code).forEach {
                     addStyle(SpanStyle(color = tagColor), it.range.first, it.range.last + 1)
                 }
             }
             if (ext == "md") {
-                Regex("(?m)^#{1,6}\s+.*$").findAll(code).forEach {
+                Regex("(?m)^#{1,6}\\s+.*$").findAll(code).forEach {
                     addStyle(SpanStyle(color = yamlKeyColor, fontWeight = FontWeight.Bold), it.range.first, it.range.last + 1)
                 }
             }
             if (ext == "css") {
-                Regex("[a-zA-Z\-]+(?=\s*:)").findAll(code).forEach {
+                Regex("[a-zA-Z\\-]+(?=\\s*:)").findAll(code).forEach {
                     addStyle(SpanStyle(color = numberColor), it.range.first, it.range.last + 1)
                 }
             }
             if (keywords.isNotEmpty()) {
-                val pattern = Regex("\b(${keywords.joinToString("|")})\b")
+                val pattern = Regex("\\b(${keywords.joinToString("|")})\\b")
                 pattern.findAll(code).forEach {
                     addStyle(SpanStyle(color = keywordColor, fontWeight = FontWeight.Medium), it.range.first, it.range.last + 1)
                 }
             }
-            Regex("\b\d+(\.\d+)?\b").findAll(code).forEach {
+            Regex("\\b\\d+(\\.\\d+)?\\b").findAll(code).forEach {
                 addStyle(SpanStyle(color = numberColor), it.range.first, it.range.last + 1)
             }
-            Regex(""([^"\\]|\\.)*"|'([^'\\]|\\.)*'").findAll(code).forEach {
+            Regex("\"([^\"\\\\]|\\\\.)*\"|'([^'\\\\]|\\\\.)*'").findAll(code).forEach {
                 addStyle(SpanStyle(color = stringColor), it.range.first, it.range.last + 1)
             }
             val commentPattern = if (ext in listOf("py", "yml", "yaml", "sh")) Regex("(?m)#.*$") else Regex("(?m)//.*$")

@@ -126,8 +126,7 @@ class ActionsRepository(
         val existingPaths = existingWorkflows.map { it.path }
 
         val gradleContent = (safeApiCall { api.getFileContent(owner, repo, "app/build.gradle.kts", branch) } as? ApiResult.Success)
-            ?.data?.content?.replace("
-", "")
+            ?.data?.content?.replace("\n", "")
             ?.let { runCatching { String(Base64.decode(it, Base64.DEFAULT), Charsets.UTF_8) }.getOrNull() }
 
         val detected = WorkflowYamlGenerator.detectAndroidConfig(gradleContent).copy(defaultBranch = branch)

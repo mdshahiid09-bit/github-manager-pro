@@ -7,8 +7,8 @@ data class PaginationInfo(
 )
 
 object LinkHeaderParser {
-    private val linkRegex = Regex("<([^>]+)>;\s*rel="([^"]+)"")
-    private val pageParamRegex = Regex("[?&]page=(\d+)")
+    private val linkRegex = Regex("<([^>]+)>;\\s*rel=\"([^\"]+)\"")
+    private val pageParamRegex = Regex("[?&]page=(\\d+)")
 
     fun parse(linkHeader: String?): PaginationInfo {
         if (linkHeader.isNullOrBlank()) return PaginationInfo()

@@ -383,7 +383,7 @@ private fun ProjectsKanbanView(owner: String, repo: String, container: AppContai
         val res = safeApiCall { container.apiService.executeGraphQl(GraphQlRequest(gql)) }
         if (res is ApiResult.Success) {
             val raw = res.data.string()
-            val titles = Regex(""title"\s*:\s*"([^"]+)"").findAll(raw).map { it.groupValues[1] }.toList()
+            val titles = Regex("\"title\"\\s*:\\s*\"([^\"]+)\"").findAll(raw).map { it.groupValues[1] }.toList()
             columns = mapOf(
                 "Todo" to titles.drop(1).take(10),
                 "In Progress" to emptyList(),
@@ -429,9 +429,7 @@ private fun WikiAndDiscussionsView(owner: String, repo: String, container: AppCo
         Button(enabled = newTitle.isNotBlank(), onClick = {
             scope.launch {
                 val path = "docs/wiki/${newTitle.trim().replace(" ", "-")}.md"
-                val r = container.repoRepository.commitFile(owner, repo, path, "main", "# $newTitle
-
-$newBody", null, "Add wiki doc $newTitle", "", "", checkConflict = false)
+                val r = container.repoRepository.commitFile(owner, repo, path, "main", "# $newTitle\n\n$newBody", null, "Add wiki doc $newTitle", "", "", checkConflict = false)
                 if (r is ApiResult.Success) { newTitle = ""; newBody = ""; snackbar.showSnackbar("Saved $path") }
                 else if (r is ApiResult.Error) snackbar.showSnackbar(r.message)
             }

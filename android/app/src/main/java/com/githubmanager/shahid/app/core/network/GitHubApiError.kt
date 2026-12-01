@@ -80,6 +80,6 @@ suspend fun <T> safeApiCall(
 }
 
 private fun extractGitHubMessage(raw: String): String {
-    val msgRegex = Regex(""message"\s*:\s*"([^"]+)"")
+    val msgRegex = Regex("\"message\"\\s*:\\s*\"([^\"]+)\"")
     return msgRegex.find(raw)?.groupValues?.get(1) ?: raw.take(160).ifBlank { "Invalid request" }
 }

@@ -139,7 +139,7 @@ fun CodeEditorScreen(
         tabs[activeTabIndex] = tab.copy(content = newContent, undoStack = newUndo, redoStack = emptyList(), isDirty = true)
     }
 
-    val mobileKeys = listOf("TAB", "{", "}", "(", ")", "[", "]", "<", ">", "=", ":", ";", """, "'", "/", "_", "-")
+    val mobileKeys = listOf("TAB", "{", "}", "(", ")", "[", "]", "<", ">", "=", ":", ";", "\"", "'", "/", "_", "-")
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
