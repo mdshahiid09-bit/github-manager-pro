@@ -85,7 +85,7 @@ object WorkflowYamlGenerator {
             appendLine("        if: \${{ (github.event.inputs.variant || '$normalizedVariant') == 'Release' }}")
             appendLine("        env:")
             appendLine("          RELEASE_KEYSTORE_BASE64: \${{ secrets.RELEASE_KEYSTORE_BASE64 }}")
-            appendLine("        run: echo "\$RELEASE_KEYSTORE_BASE64" | base64 -d > release.jks")
+            appendLine("        run: |\n          if [ -n \"\$RELEASE_KEYSTORE_BASE64\" ]; then\n            echo \"\$RELEASE_KEYSTORE_BASE64\" | base64 -d > release.jks\n          fi")
             appendLine()
             appendLine("      - name: Build APK")
             appendLine("        env:")
@@ -111,9 +111,9 @@ object WorkflowYamlGenerator {
     fun detectAndroidConfig(buildGradleContent: String?): AndroidBuildConfig {
         if (buildGradleContent.isNullOrBlank()) return AndroidBuildConfig()
         val jdk = when {
-            buildGradleContent.contains("VERSION_21") || buildGradleContent.contains("jvmTarget = "21"") -> "21"
-            buildGradleContent.contains("VERSION_17") || buildGradleContent.contains("jvmTarget = "17"") -> "17"
-            buildGradleContent.contains("VERSION_11") || buildGradleContent.contains("jvmTarget = "11"") -> "11"
+            buildGradleContent.contains("VERSION_21") || buildGradleContent.contains("jvmTarget = \"21\"") -> "21"
+            buildGradleContent.contains("VERSION_17") || buildGradleContent.contains("jvmTarget = \"17\"") -> "17"
+            buildGradleContent.contains("VERSION_11") || buildGradleContent.contains("jvmTarget = \"11\"") -> "11"
             else -> "17"
         }
         val hasReleaseSigning = buildGradleContent.contains("signingConfigs") && buildGradleContent.contains("release")

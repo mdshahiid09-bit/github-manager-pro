@@ -331,7 +331,7 @@ private fun TagsAndBlameView(owner: String, repo: String, container: AppContaine
                 OutlinedTextField(value = blamePath, onValueChange = { blamePath = it }, label = { Text("File path") }, singleLine = true, modifier = Modifier.weight(1f))
                 Button(onClick = {
                     scope.launch {
-                        val gql = "query { repository(owner: "$owner", name: "$repo") { defaultBranchRef { target { ... on Commit { blame(path: "$blamePath") { ranges { startingLine endingLine commit { oid messageHeadline author { name date } } } } } } } } }"
+                        val gql = "query { repository(owner: \"$owner\", name: \"$repo\") { defaultBranchRef { target { ... on Commit { blame(path: \"$blamePath\") { ranges { startingLine endingLine commit { oid messageHeadline author { name date } } } } } } } } }"
                         when (val r = safeApiCall { container.apiService.executeGraphQl(GraphQlRequest(gql)) }) {
                             is ApiResult.Success -> blameOutput = r.data.string().take(2500)
                             is ApiResult.Error -> snackbar.showSnackbar(r.message)
@@ -379,7 +379,7 @@ private fun PagesView(owner: String, repo: String, container: AppContainer, snac
 private fun ProjectsKanbanView(owner: String, repo: String, container: AppContainer, snackbar: SnackbarHostState) {
     var columns by remember { mutableStateOf(mapOf("Todo" to emptyList<String>(), "In Progress" to emptyList<String>(), "Done" to emptyList<String>())) }
     LaunchedEffect(owner, repo) {
-        val gql = "query { repository(owner: "$owner", name: "$repo") { projectsV2(first: 1) { nodes { title items(first: 30) { nodes { content { ... on Issue { title state } ... on DraftIssue { title } } } } } } } }"
+        val gql = "query { repository(owner: \"$owner\", name: \"$repo\") { projectsV2(first: 1) { nodes { title items(first: 30) { nodes { content { ... on Issue { title state } ... on DraftIssue { title } } } } } } } }"
         val res = safeApiCall { container.apiService.executeGraphQl(GraphQlRequest(gql)) }
         if (res is ApiResult.Success) {
             val raw = res.data.string()
@@ -414,7 +414,7 @@ private fun WikiAndDiscussionsView(owner: String, repo: String, container: AppCo
     var newBody by remember { mutableStateOf("") }
 
     LaunchedEffect(owner, repo) {
-        val gql = "query { repository(owner: "$owner", name: "$repo") { discussions(first: 15) { nodes { number title author { login } updatedAt } } } }"
+        val gql = "query { repository(owner: \"$owner\", name: \"$repo\") { discussions(first: 15) { nodes { number title author { login } updatedAt } } } }"
         when (val r = safeApiCall { container.apiService.executeGraphQl(GraphQlRequest(gql)) }) {
             is ApiResult.Success -> discussionsRaw = r.data.string().take(2000)
             is ApiResult.Error -> discussionsRaw = r.message
