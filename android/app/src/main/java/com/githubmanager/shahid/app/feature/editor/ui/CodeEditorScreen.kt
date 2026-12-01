@@ -120,7 +120,7 @@ fun CodeEditorScreen(
             is ApiResult.Error -> {
                 tabs.clear()
                 tabs.add(EditorTab(initialPath, initialBranch, "", null))
-                snackbarHostState.showSnackbar(res.message)
+                if (res.code != 404) snackbarHostState.showSnackbar(res.message)
             }
         }
     }
@@ -353,6 +353,7 @@ fun CodeEditorScreen(
                             visualTransformation = highlightTransformation,
                             modifier = Modifier
                                 .weight(1f)
+                                .fillMaxSize()
                                 .horizontalScroll(horizontalScroll)
                         )
                     }
@@ -441,7 +442,7 @@ fun CodeEditorScreen(
                                             conflictWarning = res.message
                                         } else {
                                             showCommitSheet = false
-                                            snackbarHostState.showSnackbar(res.message)
+                                            if (res.code != 404) snackbarHostState.showSnackbar(res.message)
                                         }
                                     }
                                 }

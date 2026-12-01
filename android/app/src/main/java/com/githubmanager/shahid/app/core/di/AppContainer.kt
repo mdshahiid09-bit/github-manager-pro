@@ -27,6 +27,7 @@ class AppContainer(context: Context) {
         ignoreUnknownKeys = true
         coerceInputValues = true
         encodeDefaults = true
+        explicitNulls = false
     }
 
     val tokenCryptoManager = TokenCryptoManager()
