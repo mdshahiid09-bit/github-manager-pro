@@ -43,7 +43,7 @@ class WorkflowYamlGeneratorTest {
 
     @Test
     fun `detects JDK 21 and Release signing from build gradle`() {
-        val sampleGradle = "android { compileOptions { sourceCompatibility = JavaVersion.VERSION_21 } signingConfigs { create("release") {} } }"
+        val sampleGradle = "android { compileOptions { sourceCompatibility = JavaVersion.VERSION_21 } signingConfigs { create(\"release\") {} } }"
         val detected = WorkflowYamlGenerator.detectAndroidConfig(sampleGradle)
         assertEquals("21", detected.jdkVersion)
         assertEquals("Release", detected.variant)
