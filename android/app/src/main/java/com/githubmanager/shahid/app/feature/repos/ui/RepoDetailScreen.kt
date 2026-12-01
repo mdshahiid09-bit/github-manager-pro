@@ -761,101 +761,6 @@ private fun ActionsTabContent(
             }
         }
 
-        activeRun?.let { run ->
-            item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            val pulse = rememberInfiniteTransition(label = "pulse")
-                            val pulseAlpha by pulse.animateFloat(
-                                initialValue = 0.3f,
-                                targetValue = 1f,
-                                animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
-                                label = "pulseAlpha"
-                            )
-                            if (run.status != "completed") {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .alpha(pulseAlpha)
-                                        .background(MaterialTheme.colorScheme.secondary)
-                                )
-                            }
-                            Text("Run #${run.runNumber}: ${run.name ?: run.displayTitle}", fontWeight = FontWeight.Bold)
-                        }
-                        Text("Status: ${run.status} • Conclusion: ${run.conclusion ?: "in progress"}")
-                        LiveRelativeTimeText(isoTimestamp = run.updatedAt, showSecondaryIst = true)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = {
-                                scope.launch {
-                                    container.actionsRepository.rerunWorkflow(owner, repo, run.id)
-                                    snackbarHostState.showSnackbar("Re-run triggered")
-                                }
-                            }) { Text(stringResource(R.string.action_rerun)) }
-                            OutlinedButton(onClick = {
-                                scope.launch {
-                                    container.actionsRepository.cancelRun(owner, repo, run.id)
-                                    snackbarHostState.showSnackbar("Cancel requested")
-                                }
-                            }) {
-                                Icon(Icons.Default.Cancel, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.action_cancel))
-                            }
-                            OutlinedButton(onClick = {
-                                scope.launch {
-                                    val jobs = (container.actionsRepository.getRunJobs(owner, repo, run.id) as? ApiResult.Success)?.data.orEmpty()
-                                    val firstJob = jobs.firstOrNull()
-                                    if (firstJob != null) {
-                                        val logsRes = container.actionsRepository.getJobLogs(owner, repo, firstJob.id)
-                                        rawLog = if (logsRes is ApiResult.Success) logsRes.data.take(6000) else "Unable to load logs"
-                                    }
-                                }
-                            }) { Text(stringResource(R.string.action_view_logs)) }
-                        }
-                        if (runArtifacts.isNotEmpty()) {
-                            Text(stringResource(R.string.artifacts_title), fontWeight = FontWeight.SemiBold)
-                            runArtifacts.forEach { art ->
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("${art.name} (${art.sizeInBytes / 1024} KB)", modifier = Modifier.weight(1f))
-                                    Button(onClick = {
-                                        scope.launch {
-                                            snackbarHostState.showSnackbar("Downloading ${art.name}...")
-                                            when (val dl = container.actionsRepository.downloadArtifactToCache(art)) {
-                                                is ApiResult.Success -> {
-                                                    val file = dl.data
-                                                    if (file.name.endsWith(".apk", ignoreCase = true)) {
-                                                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                                                        val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                                                            setDataAndType(uri, "application/vnd.android.package-archive")
-                                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-                                                        }
-                                                        runCatching { context.startActivity(installIntent) }
-                                                            .onFailure { snackbarHostState.showSnackbar("Saved APK: ${file.name}") }
-                                                    } else {
-                                                        snackbarHostState.showSnackbar("Downloaded ${file.name}")
-                                                    }
-                                                }
-                                                is ApiResult.Error -> snackbarHostState.showSnackbar(dl.message)
-                                            }
-                                        }
-                                    }) {
-                                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(stringResource(R.string.action_download))
-                                    }
-                                }
-                            }
-                        }
-                        rawLog?.let { logText ->
-                            Text(logText, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
-        }
-
         item { Text(stringResource(R.string.workflows_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold) }
         items(workflows, key = { it.id }) { wf ->
             Card(modifier = Modifier.fillMaxWidth()) {
@@ -884,12 +789,128 @@ private fun ActionsTabContent(
 
         item { Text(stringResource(R.string.recent_runs_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold) }
         items(runs, key = { it.id }) { run ->
-            Card(onClick = { activeRun = run; rawLog = null }, modifier = Modifier.fillMaxWidth()) {
+            Card(
+                onClick = {
+                    activeRun = run
+                    rawLog = null
+                    scope.launch {
+                        (container.actionsRepository.listArtifacts(owner, repo, run.id) as? ApiResult.Success)?.let {
+                            runArtifacts = it.data
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text("#${run.runNumber} • ${run.name ?: run.displayTitle}", fontWeight = FontWeight.SemiBold)
                     Text("${run.status} (${run.conclusion ?: "running"}) • ${run.headBranch}", style = MaterialTheme.typography.bodySmall)
                     LiveRelativeTimeText(isoTimestamp = run.updatedAt, showSecondaryIst = true)
                 }
+            }
+        }
+    }
+
+
+    activeRun?.let { run ->
+        ModalBottomSheet(onDismissRequest = { activeRun = null }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val pulse = rememberInfiniteTransition(label = "pulseSheet")
+                    val pulseAlpha by pulse.animateFloat(
+                        initialValue = 0.3f,
+                        targetValue = 1f,
+                        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+                        label = "pulseSheetAlpha"
+                    )
+                    if (run.status != "completed") {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .alpha(pulseAlpha)
+                                .background(MaterialTheme.colorScheme.secondary)
+                        )
+                    }
+                    Text("Run #${run.runNumber}: ${run.name ?: run.displayTitle}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
+                Text("Status: ${run.status} • Conclusion: ${run.conclusion ?: "in progress"}")
+                LiveRelativeTimeText(isoTimestamp = run.updatedAt, showSecondaryIst = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        scope.launch {
+                            container.actionsRepository.rerunWorkflow(owner, repo, run.id)
+                            snackbarHostState.showSnackbar("Re-run triggered")
+                        }
+                    }) { Text(stringResource(R.string.action_rerun)) }
+                    OutlinedButton(onClick = {
+                        scope.launch {
+                            container.actionsRepository.cancelRun(owner, repo, run.id)
+                            snackbarHostState.showSnackbar("Cancel requested")
+                        }
+                    }) { Text(stringResource(R.string.action_cancel)) }
+                    OutlinedButton(onClick = {
+                        scope.launch {
+                            val jobs = (container.actionsRepository.getRunJobs(owner, repo, run.id) as? ApiResult.Success)?.data.orEmpty()
+                            val firstJob = jobs.firstOrNull()
+                            if (firstJob != null) {
+                                val logsRes = container.actionsRepository.getJobLogs(owner, repo, firstJob.id)
+                                rawLog = if (logsRes is ApiResult.Success) logsRes.data.take(6000) else "Unable to load logs"
+                            }
+                        }
+                    }) { Text(stringResource(R.string.action_view_logs)) }
+                }
+                Text(stringResource(R.string.artifacts_title), fontWeight = FontWeight.SemiBold)
+                if (runArtifacts.isEmpty()) {
+                    Text("No artifacts yet (available once build completes).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    runArtifacts.forEach { art ->
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("${art.name} (${art.sizeInBytes / 1024} KB)", modifier = Modifier.weight(1f))
+                                Button(onClick = {
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("Downloading ${art.name}...")
+                                        when (val dl = container.actionsRepository.downloadArtifactToCache(art)) {
+                                            is ApiResult.Success -> {
+                                                val file = dl.data
+                                                if (file.name.endsWith(".apk", ignoreCase = true)) {
+                                                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                                                    val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                                                        setDataAndType(uri, "application/vnd.android.package-archive")
+                                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                    }
+                                                    runCatching { context.startActivity(installIntent) }
+                                                        .onFailure { snackbarHostState.showSnackbar("Saved APK: ${file.name}") }
+                                                } else {
+                                                    snackbarHostState.showSnackbar("Downloaded ${file.name}")
+                                                }
+                                            }
+                                            is ApiResult.Error -> snackbarHostState.showSnackbar(dl.message)
+                                        }
+                                    }
+                                }) {
+                                    Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(stringResource(R.string.action_download))
+                                }
+                            }
+                        }
+                    }
+                }
+                rawLog?.let { logText ->
+                    Text(logText, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                }
+                Spacer(Modifier.height(16.dp))
             }
         }
     }
