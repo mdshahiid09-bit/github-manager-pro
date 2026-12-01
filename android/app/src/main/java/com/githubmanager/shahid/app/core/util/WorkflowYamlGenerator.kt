@@ -125,4 +125,59 @@ object WorkflowYamlGenerator {
             variant = if (hasReleaseSigning) "Release" else "Debug"
         )
     }
+
+    fun generateWebPagesWorkflow(
+        defaultBranch: String = "main",
+        buildDir: String = "dist",
+        existingWorkflowPaths: List<String> = emptyList()
+    ): GeneratedWorkflow {
+        val targetPath = if (existingWorkflowPaths.isEmpty()) {
+            ".github/workflows/deploy-pages.yml"
+        } else {
+            ".github/workflows/githubmanager-pages.yml"
+        }
+        val yaml = """
+name: GitHub Manager Website Deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ '$defaultBranch' ]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build if package.json exists
+        run: |
+          if [ -f package.json ]; then
+            npm install && npm run build
+          else
+            mkdir -p $buildDir
+            cp -r * $buildDir/ 2>/dev/null || true
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: $buildDir
+  deploy:
+    environment:
+      name: github-pages
+      url: ${'$'}{{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+""".trimStart()
+        return GeneratedWorkflow(filePath = targetPath, yamlContent = yaml)
+    }
 }

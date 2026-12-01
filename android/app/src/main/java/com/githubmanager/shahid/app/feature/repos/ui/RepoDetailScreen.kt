@@ -5,7 +5,23 @@ import android.net.Uri
 import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -248,7 +264,9 @@ private fun FilesTabContent(
     var items by remember { mutableStateOf<List<RepoContentItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var showCreateFileSheet by remember { mutableStateOf(false) }
+    var showCreateFolderSheet by remember { mutableStateOf(false) }
     var newFileName by remember { mutableStateOf("") }
+    var newFolderName by remember { mutableStateOf("") }
     var itemToDelete by remember { mutableStateOf<RepoContentItem?>(null) }
 
     fun loadDir(path: String) {
@@ -331,6 +349,9 @@ private fun FilesTabContent(
             Text(text = "/$currentPath", modifier = Modifier.weight(1f), maxLines = 1, style = MaterialTheme.typography.labelLarge)
             IconButton(onClick = { showCreateFileSheet = true }) {
                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.action_new_file))
+            }
+            IconButton(onClick = { showCreateFolderSheet = true }) {
+                Icon(Icons.Default.CreateNewFolder, contentDescription = stringResource(R.string.action_new_folder))
             }
             IconButton(onClick = { uploadLauncher.launch(arrayOf("*/*")) }) {
                 Icon(Icons.Default.UploadFile, contentDescription = stringResource(R.string.action_upload_import))
@@ -420,6 +441,43 @@ private fun FilesTabContent(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(stringResource(R.string.action_open_in_editor)) }
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+    }
+
+
+    if (showCreateFolderSheet) {
+        ModalBottomSheet(onDismissRequest = { showCreateFolderSheet = false }, modifier = Modifier.imePadding()) {
+            Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.new_folder_sheet_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                OutlinedTextField(
+                    value = newFolderName,
+                    onValueChange = { newFolderName = it },
+                    label = { Text(stringResource(R.string.new_folder_path_label)) },
+                    placeholder = { Text("src/utils") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    enabled = newFolderName.isNotBlank(),
+                    onClick = {
+                        val clean = newFolderName.trim().trim('/')
+                        val keepPath = if (currentPath.isBlank()) "$clean/.gitkeep" else "$currentPath/$clean/.gitkeep"
+                        showCreateFolderSheet = false
+                        newFolderName = ""
+                        scope.launch {
+                            when (val r = container.repoRepository.commitFile(owner, repo, keepPath, branch, "", null, "Create folder $clean", "", "", checkConflict = false)) {
+                                is ApiResult.Success -> {
+                                    snackbarHostState.showSnackbar("Created folder $clean")
+                                    loadDir(currentPath)
+                                }
+                                is ApiResult.Error -> snackbarHostState.showSnackbar(r.message)
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.action_create)) }
                 Spacer(Modifier.height(16.dp))
             }
         }
@@ -680,6 +738,21 @@ private fun ActionsTabContent(
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.action_build_apk))
                 }
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        when (val r = container.actionsRepository.ensureAndRunWebPagesDeploy(owner, repo, branch)) {
+                            is ApiResult.Success -> {
+                                snackbarHostState.showSnackbar("Website deploy started (${r.data})")
+                                refreshAll()
+                            }
+                            is ApiResult.Error -> snackbarHostState.showSnackbar(r.message)
+                        }
+                    }
+                }) {
+                    Icon(Icons.Default.Language, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.action_deploy_web))
+                }
                 OutlinedButton(onClick = { refreshAll() }) {
                     Icon(Icons.Default.Refresh, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
@@ -692,7 +765,25 @@ private fun ActionsTabContent(
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Run #${run.runNumber}: ${run.name ?: run.displayTitle}", fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val pulse = rememberInfiniteTransition(label = "pulse")
+                            val pulseAlpha by pulse.animateFloat(
+                                initialValue = 0.3f,
+                                targetValue = 1f,
+                                animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+                                label = "pulseAlpha"
+                            )
+                            if (run.status != "completed") {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .alpha(pulseAlpha)
+                                        .background(MaterialTheme.colorScheme.secondary)
+                                )
+                            }
+                            Text("Run #${run.runNumber}: ${run.name ?: run.displayTitle}", fontWeight = FontWeight.Bold)
+                        }
                         Text("Status: ${run.status} • Conclusion: ${run.conclusion ?: "in progress"}")
                         LiveRelativeTimeText(isoTimestamp = run.updatedAt, showSecondaryIst = true)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -730,8 +821,22 @@ private fun ActionsTabContent(
                                     Text("${art.name} (${art.sizeInBytes / 1024} KB)", modifier = Modifier.weight(1f))
                                     Button(onClick = {
                                         scope.launch {
+                                            snackbarHostState.showSnackbar("Downloading ${art.name}...")
                                             when (val dl = container.actionsRepository.downloadArtifactToCache(art)) {
-                                                is ApiResult.Success -> snackbarHostState.showSnackbar("Downloaded ${dl.data.name}")
+                                                is ApiResult.Success -> {
+                                                    val file = dl.data
+                                                    if (file.name.endsWith(".apk", ignoreCase = true)) {
+                                                        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                                                        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                                                            setDataAndType(uri, "application/vnd.android.package-archive")
+                                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                        }
+                                                        runCatching { context.startActivity(installIntent) }
+                                                            .onFailure { snackbarHostState.showSnackbar("Saved APK: ${file.name}") }
+                                                    } else {
+                                                        snackbarHostState.showSnackbar("Downloaded ${file.name}")
+                                                    }
+                                                }
                                                 is ApiResult.Error -> snackbarHostState.showSnackbar(dl.message)
                                             }
                                         }

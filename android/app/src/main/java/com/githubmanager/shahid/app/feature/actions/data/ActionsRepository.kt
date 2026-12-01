@@ -205,4 +205,40 @@ class ActionsRepository(
 
     suspend fun deleteRelease(owner: String, repo: String, releaseId: Long) =
         safeApiCall { api.deleteRelease(owner, repo, releaseId) }
+
+    suspend fun downloadUrlToCache(url: String, fileName: String): ApiResult<File> {
+        return when (val res = safeApiCall { api.downloadFileByUrl(url) }) {
+            is ApiResult.Success -> {
+                val outDir = File(context.cacheDir, "downloads").apply { mkdirs() }
+                val outFile = File(outDir, fileName).apply { writeBytes(res.data.bytes()) }
+                ApiResult.Success(outFile)
+            }
+            is ApiResult.Error -> res
+        }
+    }
+
+    suspend fun ensureAndRunWebPagesDeploy(
+        owner: String,
+        repo: String,
+        branch: String
+    ): ApiResult<String> {
+        val existingWorkflows = (listWorkflows(owner, repo) as? ApiResult.Success)?.data.orEmpty()
+        val existingPaths = existingWorkflows.map { it.path }
+        val generated = WorkflowYamlGenerator.generateWebPagesWorkflow(defaultBranch = branch, existingWorkflowPaths = existingPaths)
+        if (!existingPaths.contains(generated.filePath)) {
+            val encoded = Base64.encodeToString(generated.yamlContent.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+            val commitRes = safeApiCall {
+                api.createOrUpdateFile(
+                    owner, repo, generated.filePath,
+                    PutFileRequest(message = "Add GitHub Pages deploy workflow", content = encoded, branch = branch)
+                )
+            }
+            if (commitRes is ApiResult.Error) return commitRes
+        }
+        val wfName = generated.filePath.substringAfterLast('/')
+        return when (val d = dispatchWorkflow(owner, repo, wfName, branch, emptyMap())) {
+            is ApiResult.Success -> ApiResult.Success(generated.filePath)
+            is ApiResult.Error -> d
+        }
+    }
 }

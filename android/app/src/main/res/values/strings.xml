@@ -193,4 +193,9 @@
     <string name="cd_app_locked">Application locked</string>
     <string name="cd_switch_account">Switch GitHub account</string>
     <string name="cd_favorite_repo">Toggle favorite repository</string>
+    <string name="action_new_folder">New Folder</string>
+    <string name="new_folder_sheet_title">Create New Folder</string>
+    <string name="new_folder_path_label">Folder path</string>
+    <string name="action_deploy_web">Deploy Website</string>
+    <string name="action_install_apk">Install APK</string>
 </resources>
