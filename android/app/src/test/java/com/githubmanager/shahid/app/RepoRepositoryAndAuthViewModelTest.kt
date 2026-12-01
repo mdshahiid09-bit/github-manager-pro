@@ -97,7 +97,7 @@ class RepoRepositoryAndAuthViewModelTest {
         val settings = mockk<SettingsDataStore>(relaxed = true)
         coEvery { api.getAuthenticatedUser(any(), any()) } returns Response.error(
             401,
-            "{"message":"Bad credentials"}".toResponseBody("application/json".toMediaType())
+            "{\"message\":\"Bad credentials\"}".toResponseBody("application/json".toMediaType())
         )
 
         val vm = AuthViewModel(AuthRepository(api, accountManager), settings)

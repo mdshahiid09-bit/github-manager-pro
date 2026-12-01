@@ -32,7 +32,7 @@ class TimeAndSecurityTest {
 
     @Test
     fun `parses GitHub Link pagination header`() {
-        val header = "<https://api.github.com/user/repos?page=2&per_page=30>; rel="next", <https://api.github.com/user/repos?page=5&per_page=30>; rel="last""
+        val header = "<https://api.github.com/user/repos?page=2&per_page=30>; rel=\"next\", <https://api.github.com/user/repos?page=5&per_page=30>; rel=\"last\""
         val info = LinkHeaderParser.parse(header)
         assertTrue(info.hasNext)
         assertEquals(2, info.nextPage)
