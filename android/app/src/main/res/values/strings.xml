@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">GitHub Manager Pro</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_repos">Repos</string>
+    <string name="nav_actions">Actions</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_notifications">Notifications</string>
+    <string name="press_back_again_exit">Press back again to exit</string>
+    <string name="session_expired_toast">Token expired or revoked. Please sign in again.</string>
+
+    <!-- Auth & Wizard -->
+    <string name="wizard_step_indicator">Step %1$d of %2$d</string>
+    <string name="wizard_slide1_title">Manage GitHub Entirely from Android</string>
+    <string name="wizard_slide1_body">Edit code, commit and push, trigger GitHub Actions APK builds, inspect live logs, and publish Releases with APKs attached.</string>
+    <string name="wizard_slide2_title">Create a Personal Access Token</string>
+    <string name="wizard_slide2_steps">1. Open github.com/settings/tokens.
+2. Generate a Classic PAT (or Fine-grained PAT).
+3. Select required scopes: repo and workflow.
+4. Copy the token and paste it on the next screen.</string>
+    <string name="action_open_github_tokens">Open GitHub Token Settings</string>
+    <string name="login_title">Sign in with GitHub PAT</string>
+    <string name="login_subtitle">Paste a GitHub Personal Access Token (classic or fine-grained). Your token is encrypted using Android Keystore.</string>
+    <string name="login_required_scopes_title">Required Token Scopes</string>
+    <string name="login_required_scopes_list">• repo (full repository access)
+• workflow (trigger and manage GitHub Actions)</string>
+    <string name="login_security_note">Tokens are encrypted with Android Keystore AES-256-GCM and never logged or placed in URLs.</string>
+    <string name="login_pat_label">Personal Access Token</string>
+    <string name="login_pat_placeholder">ghp_... or github_pat_...</string>
+    <string name="action_validate_login">Validate &amp; Sign In</string>
+    <string name="action_how_to_create_token">How to create a token?</string>
+    <string name="accounts_title">Accounts</string>
+    <string name="action_add_account">Add Account</string>
+    <string name="logout_confirm_title">Sign Out</string>
+    <string name="logout_confirm_message">Remove @%1$s and delete its encrypted token from this device?</string>
+    <string name="action_logout">Sign Out</string>
+    <string name="app_lock_title">App Locked</string>
+    <string name="app_lock_subtitle">Unlock with fingerprint or device PIN to access GitHub Manager Pro.</string>
+    <string name="app_lock_prompt_title">Unlock GitHub Manager Pro</string>
+    <string name="app_lock_prompt_subtitle">Authenticate to continue</string>
+    <string name="action_unlock">Unlock</string>
+
+    <!-- Home & Repos -->
+    <string name="home_welcome">Welcome, %1$s</string>
+    <string name="home_quick_actions">Quick Actions</string>
+    <string name="home_latest_build">Latest Build Status</string>
+    <string name="home_no_builds_yet">No GitHub Actions runs recorded yet.</string>
+    <string name="home_recent_repos">Recent Repositories</string>
+    <string name="home_sync_queue_badge">Sync Queue (%1$d)</string>
+    <string name="repos_search_placeholder">Search repositories...</string>
+    <string name="empty_repos_title">No Repositories Found</string>
+    <string name="empty_repos_subtitle">Create a new repository or adjust your search filters.</string>
+    <string name="create_repo_title">Create Repository</string>
+    <string name="create_repo_name">Repository Name</string>
+    <string name="create_repo_description">Description (optional)</string>
+    <string name="create_repo_private">Private Repository</string>
+    <string name="create_repo_readme">Initialize with README</string>
+    <string name="create_repo_gitignore">.gitignore Template</string>
+    <string name="create_repo_license">License</string>
+    <string name="create_repo_template">Starter Template</string>
+    <string name="label_private">Private</string>
+    <string name="label_public">Public</string>
+    <string name="delete_repo_title">Delete Repository</string>
+    <string name="delete_repo_instruction">This action is irreversible. Type the exact repository name "%1$s" to confirm deletion.</string>
+    <string name="delete_repo_placeholder">Type repository name</string>
+    <string name="repo_settings_general">General Settings</string>
+    <string name="repo_settings_archived">Archive Repository</string>
+    <string name="empty_rulesets">No rulesets configured on this repository.</string>
+
+    <!-- Files & Editor -->
+    <string name="empty_files_title">Empty Directory</string>
+    <string name="empty_files_subtitle">Create a file or upload files/ZIP to get started.</string>
+    <string name="new_file_sheet_title">Create New File</string>
+    <string name="new_file_path_label">File path</string>
+    <string name="action_open_in_editor">Open in Editor</string>
+    <string name="delete_file_title">Delete File</string>
+    <string name="delete_file_message">Delete %1$s from this branch?</string>
+    <string name="editor_find">Find</string>
+    <string name="editor_replace">Replace</string>
+    <string name="action_replace_all">Replace</string>
+    <string name="commit_sheet_title">Commit &amp; Push</string>
+    <string name="commit_message_label">Commit Message</string>
+    <string name="commit_branch_label">Target Branch</string>
+    <string name="action_commit_push">Commit &amp; Push</string>
+
+    <!-- Branches, Actions, Releases, Issues, PRs -->
+    <string name="new_branch_label">New branch name</string>
+    <string name="compare_branch_label">Compare %1$s with branch...</string>
+    <string name="delete_branch_title">Delete Branch</string>
+    <string name="delete_branch_message">Delete branch %1$s?</string>
+    <string name="workflows_title">Workflows</string>
+    <string name="recent_runs_title">Recent Runs</string>
+    <string name="artifacts_title">Build Artifacts</string>
+    <string name="apk_build_sheet_title">Build Android APK via Actions</string>
+    <string name="action_build_apk">Build APK</string>
+    <string name="action_start_apk_build">Generate Workflow &amp; Build APK</string>
+    <string name="release_auto_attach_apk">Auto-attach latest successful APK</string>
+    <string name="delete_release_title">Delete Release</string>
+    <string name="delete_release_message">Delete release %1$s?</string>
+    <string name="merge_pr_title">Merge Pull Request</string>
+    <string name="merge_pr_message">Confirm merging Pull Request #%1$d?</string>
+    <string name="remove_collaborator_title">Remove Collaborator</string>
+    <string name="remove_collaborator_message">Remove @%1$s from this repository?</string>
+
+    <!-- Sections & Titles -->
+    <string name="title_collaborators">Collaborators</string>
+    <string name="title_webhooks">Webhooks</string>
+    <string name="title_rulesets">Rulesets</string>
+    <string name="title_security">Security Alerts</string>
+    <string name="title_secrets_vars">Secrets &amp; Variables</string>
+    <string name="title_environments">Environments &amp; Deployments</string>
+    <string name="title_insights">Repository Insights</string>
+    <string name="title_tags_blame">Tags &amp; File Blame</string>
+    <string name="title_pages">GitHub Pages</string>
+    <string name="title_projects">Projects (Kanban)</string>
+    <string name="title_wiki_discussions">Wiki &amp; Discussions</string>
+    <string name="title_code_search">Repo Code Search</string>
+    <string name="title_organizations">Organizations &amp; Teams</string>
+    <string name="title_ssh_gpg">SSH &amp; GPG Keys</string>
+    <string name="title_packages">Packages</string>
+    <string name="title_gists">Gists</string>
+    <string name="title_sync_queue">Offline Sync Queue</string>
+    <string name="empty_actions_title">No Repositories Cached</string>
+    <string name="empty_actions_subtitle">Open a repository to view and trigger GitHub Actions workflows.</string>
+    <string name="actions_select_repo_hint">Select a repository to manage Actions, APK builds, and Releases:</string>
+
+    <!-- Settings -->
+    <string name="settings_theme">App Theme</string>
+    <string name="settings_notifications">Build Status Notifications</string>
+    <string name="settings_app_lock">App Lock (Biometric / PIN)</string>
+
+    <!-- Common Actions & States -->
+    <string name="action_create_repo">Create Repo</string>
+    <string name="action_new_file">New File</string>
+    <string name="action_run_workflow">Run Workflow</string>
+    <string name="action_upload_import">Upload / ZIP Import</string>
+    <string name="action_export_zip">Export ZIP</string>
+    <string name="action_toggle_favorite">Toggle Favorite</string>
+    <string name="action_fork_repo">Fork Repository</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_back">Back</string>
+    <string name="action_next">Next</string>
+    <string name="action_skip">Skip</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_view_cached">View Cached</string>
+    <string name="action_create">Create</string>
+    <string name="action_compare">Compare</string>
+    <string name="action_close">Close</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_rerun">Re-run</string>
+    <string name="action_view_logs">Raw Logs</string>
+    <string name="action_download">Download</string>
+    <string name="action_run">Run</string>
+    <string name="action_new_issue">New Issue</string>
+    <string name="action_close_issue">Close Issue</string>
+    <string name="action_reopen_issue">Reopen Issue</string>
+    <string name="action_send">Send</string>
+    <string name="action_approve">Approve</string>
+    <string name="action_request_changes">Request Changes</string>
+    <string name="action_merge">Merge</string>
+    <string name="action_create_release">New Release</string>
+    <string name="action_publish_release">Publish Release</string>
+    <string name="action_share">Share Link</string>
+    <string name="action_save_settings">Save Settings</string>
+    <string name="action_invite">Invite</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_add">Add</string>
+    <string name="action_test">Test</string>
+    <string name="action_save">Save</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_redo">Redo</string>
+    <string name="action_find_replace">Find &amp; Replace</string>
+    <string name="action_format">Format Code</string>
+    <string name="action_preview_markdown">Preview Markdown</string>
+    <string name="action_save_secret">Save Secret</string>
+    <string name="action_save_variable">Save Variable</string>
+    <string name="action_trigger_pages_deploy">Trigger Pages Deploy</string>
+    <string name="action_search">Search</string>
+
+    <string name="error_load_failed">Could not load data</string>
+    <string name="offline_banner_text">Offline mode: showing cached data. Edits queue in Sync Queue.</string>
+    <string name="offline_title">You are offline</string>
+    <string name="offline_subtitle">Cached repositories remain available in read-only mode, and edits sync automatically when back online.</string>
+
+    <!-- Content Descriptions -->
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_error">Error</string>
+    <string name="cd_offline">Offline</string>
+    <string name="cd_active_account">Active account</string>
+    <string name="cd_app_locked">Application locked</string>
+    <string name="cd_switch_account">Switch GitHub account</string>
+    <string name="cd_favorite_repo">Toggle favorite repository</string>
+</resources>

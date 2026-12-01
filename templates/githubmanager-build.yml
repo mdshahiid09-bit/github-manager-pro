@@ -1,0 +1,69 @@
+name: GitHub Manager Android APK Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: 'Build variant (Debug or Release)'
+        required: true
+        default: 'Debug'
+        type: choice
+        options:
+          - Debug
+          - Release
+      module:
+        description: 'Gradle Android module name'
+        required: true
+        default: 'app'
+      jdk_version:
+        description: 'Java JDK version'
+        required: true
+        default: '17'
+  push:
+    branches: [ 'main' ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: ${{ github.event.inputs.jdk_version || '17' }}
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Decode Release Keystore (if Release)
+        if: ${{ (github.event.inputs.variant || 'Debug') == 'Release' && secrets.RELEASE_KEYSTORE_BASE64 != '' }}
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > release.jks
+
+      - name: Build APK
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          MODULE=${{ github.event.inputs.module || 'app' }}
+          VARIANT=${{ github.event.inputs.variant || 'Debug' }}
+          ./gradlew :$MODULE:assemble$VARIANT --no-daemon
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-${{ github.event.inputs.variant || 'Debug' }}
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
