@@ -7,9 +7,9 @@ object TokenRedactor {
         Regex("gho_[A-Za-z0-9_]{10,}"),
         Regex("ghu_[A-Za-z0-9_]{10,}"),
         Regex("ghs_[A-Za-z0-9_]{10,}"),
-        Regex("Bearer\s+[A-Za-z0-9_\-.]+", RegexOption.IGNORE_CASE),
-        Regex("token\s+[A-Za-z0-9_\-.]+", RegexOption.IGNORE_CASE),
-        Regex("Authorization:\s*[^\r\n]+", RegexOption.IGNORE_CASE)
+        Regex("Bearer\\s+[A-Za-z0-9_\\-.]+", RegexOption.IGNORE_CASE),
+        Regex("token\\s+[A-Za-z0-9_\\-.]+", RegexOption.IGNORE_CASE),
+        Regex("Authorization:\\s*[^\\r\\n]+", RegexOption.IGNORE_CASE)
     )
 
     fun redact(input: String): String {
